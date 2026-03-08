@@ -1,0 +1,8 @@
+__pycache__/
+movie/
+output/
+MQTT_Server/
+
+*.pyc
+*.csv
+*.mp4
