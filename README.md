@@ -1,36 +1,38 @@
-# GoPro GPS 数据叠加播放器
+# GoPro GPS Overlay Player
 
-播放 GoPro 视频，**自动从 MP4 中解析 GPMF 元数据**，在画面上实时叠加 GPS、IMU 传感器数据。
+Play GoPro videos with **automatic GPMF metadata extraction** from MP4 files, overlaying real-time GPS and IMU sensor data on screen.
 
----
-
-## 功能概览
-
-- **一键使用**：只需提供 GoPro MP4 文件，自动完成元数据提取和叠加播放
-- **左上角 OSD 数据叠加**（半透明黑底 + 彩色文字 + 阴影）：
-  - 视频时间（毫秒 / 秒）
-  - GPS UTC 时间戳 + CTS 毫秒级对齐时间
-  - GPS 定位：经纬度、海拔、2D/3D 速度、DOP、Fix 状态
-  - IMU UTC 时间戳 + CTS 毫秒级对齐时间
-  - IMU 加速度：XYZ 三轴分量、合加速度、传感器温度
-- **底部进度条**：实时显示播放进度、当前时间和总时长
-- **左下角帧信息**：当前帧号/总帧数、播放速度、暂停状态
-- **右下角快捷键提示**：半透明显示所有操作按键
-- **高帧率支持**：240fps 视频自动降采样到 ~30fps 播放，暂停后可逐帧浏览
-- **变速播放**：0.5x ~ 8x，步进 0.5x，调速立即生效
-- **数据缓存**：首次解析的 CSV 缓存到 `output/` 目录，再次运行自动跳过提取
+[中文文档](README_ZH.md)
 
 ---
 
-## 环境要求
+## Features
 
-| 依赖 | 版本 | 说明 |
-|------|------|------|
-| Python | 3.10+ | 标准库已包含 csv, struct, datetime |
-| opencv-python | 4.5+ | 视频解码与画面渲染 |
-| numpy | 1.26+ | 图像数组操作（注意：OpenCV 4.5.x 不兼容 NumPy 2.x） |
+- **One-command usage**: Just provide a GoPro MP4 file, metadata extraction and overlay playback are fully automatic
+- **Top-left OSD overlay** (semi-transparent background + colored text + shadow):
+  - Video time (ms / s)
+  - GPS UTC timestamp + CTS millisecond-aligned time
+  - GPS position: latitude, longitude, altitude, 2D/3D speed, DOP, fix status
+  - IMU UTC timestamp + CTS millisecond-aligned time
+  - IMU acceleration: XYZ components, magnitude, sensor temperature
+- **Bottom progress bar**: Real-time playback progress with current time and total duration
+- **Bottom-left frame info**: Current frame / total frames, playback speed, pause status
+- **Bottom-right shortcut hints**: Semi-transparent key binding reference
+- **High frame rate support**: 240fps video auto-downsampled to ~30fps playback, frame-by-frame browsing when paused
+- **Variable speed playback**: 0.5x to 8x, 0.5x steps, takes effect immediately
+- **Data caching**: Extracted CSV cached in `output/` directory, skipped on subsequent runs
 
-安装依赖：
+---
+
+## Requirements
+
+| Dependency | Version | Notes |
+|------------|---------|-------|
+| Python | 3.10+ | Standard library includes csv, struct, datetime |
+| opencv-python | 4.5+ | Video decoding and rendering |
+| numpy | 1.26+ | Image array operations (Note: OpenCV 4.5.x incompatible with NumPy 2.x) |
+
+Install dependencies:
 
 ```bash
 pip install opencv-python numpy
@@ -38,214 +40,214 @@ pip install opencv-python numpy
 
 ---
 
-## 使用方法
+## Usage
 
-### 播放视频（主要用法）
+### Play Video (Primary)
 
 ```bash
-python gopro_player.py <GoPro视频文件.MP4>
+python gopro_player.py <GoPro_video.MP4>
 ```
 
-**示例：**
+**Examples:**
 
 ```bash
-# 指定视频文件
+# Specify video file
 python gopro_player.py GX010628.MP4
 
-# 指定完整路径
+# Full path
 python gopro_player.py D:\GoPro\HERO11\GX010628.MP4
 
-# 不带参数：默认加载脚本目录下的 GX010628.MP4
+# No arguments: loads GX010628.MP4 from script directory
 python gopro_player.py
 ```
 
-**运行流程：**
+**Workflow:**
 
-1. 检查 `output/<视频名>-GPS9.csv` 和 `output/<视频名>-ACCL.csv` 是否存在
-2. 若不存在，自动从 MP4 中提取 GPMF 元数据并生成 CSV
-3. 加载 CSV 数据到内存
-4. 打开视频窗口，开始播放并实时叠加传感器数据
+1. Check if `output/<video_name>-GPS9.csv` and `output/<video_name>-ACCL.csv` exist
+2. If not, automatically extract GPMF metadata from MP4 and generate CSV
+3. Load CSV data into memory
+4. Open video window, start playback with real-time sensor data overlay
 
-### 仅提取数据（不播放）
+### Extract Data Only (No Playback)
 
 ```bash
-python gpmf_extract.py <GoPro视频文件.MP4> [输出目录]
+python gpmf_extract.py <GoPro_video.MP4> [output_directory]
 ```
 
-**示例：**
+**Examples:**
 
 ```bash
-# 提取到默认的 output/ 目录
+# Extract to default output/ directory
 python gpmf_extract.py GX010628.MP4
 
-# 指定输出目录
+# Specify output directory
 python gpmf_extract.py GX010628.MP4 D:\data\output
 ```
 
-### 输出文件
+### Output Files
 
-首次运行后，`output/` 目录下会生成两个 CSV 文件：
+After first run, two CSV files are generated in the `output/` directory:
 
 ```
 output/
-├── GX010628-GPS9.csv    # GPS 定位数据（~10Hz，约 415 条 / 42 秒视频）
-└── GX010628-ACCL.csv    # 加速度数据（~200Hz，约 8385 条 / 42 秒视频）
+├── GX010628-GPS9.csv    # GPS data (~10Hz, ~415 records / 42s video)
+└── GX010628-ACCL.csv    # Accelerometer data (~200Hz, ~8385 records / 42s video)
 ```
 
-**GPS9 CSV 字段说明：**
+**GPS9 CSV Fields:**
 
-| 字段 | 含义 |
-|------|------|
-| `cts` | Camera Time Stamp，毫秒，与视频帧对齐用 |
-| `date` | UTC 时间戳，格式 `2026-03-05T15:18:46.499Z` |
-| `GPS (Lat.) [deg]` | 纬度（度） |
-| `GPS (Long.) [deg]` | 经度（度） |
-| `GPS (Alt.) [m]` | 海拔（米，海平面基准） |
-| `GPS (2D) [m/s]` | 水平速度 |
-| `GPS (3D) [m/s]` | 三维速度 |
-| `GPS (days) [deg]` | 从 2000-01-01 起的天数 |
-| `GPS (secs) [s]` | 当天秒数（含毫秒小数） |
-| `GPS (DOP) [deg]` | 精度因子（越小越好） |
-| `GPS (fix) [deg]` | 定位类型（0=无，2=2D，3=3D） |
-| `altitude system` | 高度基准系统（MSLV = 平均海平面） |
+| Field | Description |
+|-------|-------------|
+| `cts` | Camera Time Stamp in milliseconds, used for video frame alignment |
+| `date` | UTC timestamp, format `2026-03-05T15:18:46.499Z` |
+| `GPS (Lat.) [deg]` | Latitude (degrees) |
+| `GPS (Long.) [deg]` | Longitude (degrees) |
+| `GPS (Alt.) [m]` | Altitude (meters, mean sea level) |
+| `GPS (2D) [m/s]` | Horizontal speed |
+| `GPS (3D) [m/s]` | 3D speed |
+| `GPS (days) [deg]` | Days since 2000-01-01 |
+| `GPS (secs) [s]` | Seconds of day (with millisecond decimals) |
+| `GPS (DOP) [deg]` | Dilution of Precision (lower is better) |
+| `GPS (fix) [deg]` | Fix type (0=none, 2=2D, 3=3D) |
+| `altitude system` | Altitude reference system (MSLV = Mean Sea Level) |
 
-**ACCL CSV 字段说明：**
+**ACCL CSV Fields:**
 
-| 字段 | 含义 |
-|------|------|
-| `cts` | Camera Time Stamp，毫秒 |
-| `date` | UTC 时间戳（由 GPS 时间参考推算） |
-| `Accelerometer [m/s²]` | X 轴加速度 |
-| `1` | Y 轴加速度 |
-| `2` | Z 轴加速度 |
-| `temperature [°C]` | 传感器温度 |
-
----
-
-## 播放器操作
-
-### 键盘快捷键
-
-播放器右下角也会显示快捷键提示。
-
-| 按键 | 功能 | 说明 |
-|------|------|------|
-| `空格` | 暂停 / 继续播放 | 暂停时终端打印当前帧号和时间 |
-| `→` 或 `D` | 下一帧 | 自动进入暂停，逐帧前进 |
-| `←` 或 `A` | 上一帧 | 自动进入暂停，逐帧后退 |
-| `↑` 或 `W` | 快进 5 秒 | 播放/暂停状态均可用 |
-| `↓` 或 `S` | 后退 5 秒 | 播放/暂停状态均可用 |
-| `+` 或 `=` | 加速 +0.5x | 最高 8.0x |
-| `-` 或 `_` | 减速 -0.5x | 最低 0.5x |
-| `E` | 导出视频 | 将带 OSD 叠加的完整视频导出为 MP4 到 `movie/` |
-| `ESC` 或 `Q` | 退出播放器 | 关闭窗口也会退出 |
+| Field | Description |
+|-------|-------------|
+| `cts` | Camera Time Stamp in milliseconds |
+| `date` | UTC timestamp (computed from GPS time reference) |
+| `Accelerometer [m/s²]` | X-axis acceleration |
+| `1` | Y-axis acceleration |
+| `2` | Z-axis acceleration |
+| `temperature [°C]` | Sensor temperature |
 
 ---
 
-## 视频导出
+## Player Controls
 
-将带 OSD 数据叠加的视频导出为 MP4 文件，保存到 `movie/` 目录。导出视频只包含 OSD 数据叠加和帧号，不包含进度条和快捷键提示。
+### Keyboard Shortcuts
 
-### 使用方法
+Shortcut hints are also displayed in the bottom-right corner of the player.
+
+| Key | Function | Notes |
+|-----|----------|-------|
+| `Space` | Pause / Resume | Prints current frame and time to terminal when paused |
+| `→` or `D` | Next frame | Auto-pauses, step forward |
+| `←` or `A` | Previous frame | Auto-pauses, step backward |
+| `↑` or `W` | Skip forward 5s | Works in both play and pause states |
+| `↓` or `S` | Skip backward 5s | Works in both play and pause states |
+| `+` or `=` | Speed up +0.5x | Max 8.0x |
+| `-` or `_` | Slow down -0.5x | Min 0.5x |
+| `E` | Export video | Export full video with OSD overlay as MP4 to `movie/` |
+| `ESC` or `Q` | Quit | Closing the window also quits |
+
+---
+
+## Video Export
+
+Export video with OSD data overlay as MP4 to the `movie/` directory. Exported video includes OSD overlay and frame number only, without progress bar or shortcut hints.
+
+### Usage
 
 ```bash
-# 方式一：命令行直接导出（不打开播放窗口）
+# Option 1: Export directly from command line (no player window)
 python gopro_player.py GX010628.MP4 --export
 
-# 方式二：播放时按 E 键触发导出
+# Option 2: Press E during playback
 ```
 
-### 输出
+### Output
 
 ```
 movie/
-└── GX010628_overlay.mp4    # 带 GPS/IMU 数据叠加的完整视频
+└── GX010628_overlay.mp4    # Video with GPS/IMU data overlay
 ```
 
-- 保持原始分辨率和帧率
-- 每帧叠加左上角 GPS/IMU 数据面板
-- 终端实时显示导出进度
+- Preserves original resolution and frame rate
+- Each frame includes top-left GPS/IMU data panel
+- Real-time export progress displayed in terminal
 
 ---
 
-## OSD 颜色说明
+## OSD Color Scheme
 
-| 颜色 | 对应数据 |
-|------|----------|
-| **黄色** | 视频时间 |
-| **橙色** | GPS 时间戳 / CTS |
-| **绿色** | GPS 经纬度、海拔、速度、DOP、Fix |
-| **青蓝色** | IMU 时间戳 / 加速度 / 温度 |
-| **灰色** | 左下角帧信息、右下角快捷键、底部进度条时间 |
-| **橙色进度条** | 已播放进度 |
-| **白色圆点** | 进度条当前位置指示 |
+| Color | Data |
+|-------|------|
+| **Yellow** | Video time |
+| **Orange** | GPS timestamp / CTS |
+| **Green** | GPS coordinates, altitude, speed, DOP, fix |
+| **Cyan** | IMU timestamp / acceleration / temperature |
+| **Gray** | Frame info, shortcut hints, progress bar time |
+| **Orange bar** | Played progress |
+| **White dot** | Current position indicator |
 
 ---
 
-## 项目结构
+## Project Structure
 
 ```
 GoPro_GPS/
-├── gopro_player.py     # 主程序：视频播放 + OSD 叠加 + 进度条 + 视频导出
-├── gpmf_extract.py     # GPMF 解析器：从 MP4 二进制提取传感器数据到 CSV
-├── output/             # 自动生成的 CSV 缓存目录
-│   ├── *-GPS9.csv      #   GPS 定位数据
-│   └── *-ACCL.csv      #   加速度数据
-├── movie/              # 导出的叠加视频目录
-│   └── *_overlay.mp4   #   带 OSD 叠加的 MP4 视频
-├── CLAUDE.md           # 开发指南
-└── README.md           # 本文件
+├── gopro_player.py     # Main program: video playback + OSD overlay + progress bar + export
+├── gpmf_extract.py     # GPMF parser: extract sensor data from MP4 binary to CSV
+├── output/             # Auto-generated CSV cache directory
+│   ├── *-GPS9.csv      #   GPS data
+│   └── *-ACCL.csv      #   Accelerometer data
+├── movie/              # Exported overlay video directory
+│   └── *_overlay.mp4   #   MP4 video with OSD overlay
+├── README.md           # This file
+└── README_ZH.md        # Chinese documentation
 ```
 
-**模块职责：**
+**Module Responsibilities:**
 
-- `gopro_player.py`：视频播放主循环、OSD 叠加渲染、进度条交互、键盘控制、视频导出。调用 `gpmf_extract` 模块自动提取数据。
-- `gpmf_extract.py`：纯 Python 实现的 MP4 容器解析 + GPMF KLV 二进制解码。可独立运行，也可作为模块被导入。
+- `gopro_player.py`: Video playback loop, OSD overlay rendering, progress bar, keyboard controls, video export. Calls `gpmf_extract` module for automatic data extraction.
+- `gpmf_extract.py`: Pure Python MP4 container parsing + GPMF KLV binary decoding. Can run standalone or be imported as a module.
 
 ---
 
-## 技术实现
+## Technical Details
 
-### GPMF 数据提取流程
+### GPMF Data Extraction Pipeline
 
 ```
-MP4 文件
+MP4 File
   └─ moov box
-       └─ trak (handler_type = 'meta' → GoPro MET 轨道)
+       └─ trak (handler_type = 'meta' → GoPro MET track)
             └─ mdia → minf → stbl
-                 ├─ stts  → 样本时间间隔
-                 ├─ stsz  → 样本大小
-                 ├─ stsc  → chunk-sample 映射
-                 └─ stco  → chunk 在文件中的偏移
+                 ├─ stts  → sample time deltas
+                 ├─ stsz  → sample sizes
+                 ├─ stsc  → chunk-to-sample mapping
+                 └─ stco  → chunk offsets in file
                       ↓
-              逐样本读取 GPMF 二进制数据
+              Read GPMF binary data per sample
                       ↓
-              解析 KLV 嵌套结构: DEVC → STRM
+              Parse KLV nested structure: DEVC → STRM
                       ↓
-              ├─ GPS9 流: 9 字段 × 32 字节/样本 → GPS CSV (Hero11+)
-              ├─ GPS5 流: 5 字段 × 20 字节/样本 → GPS CSV (Hero5/6/7)
-              └─ ACCL 流: 3 × int16 = 6 字节/样本  → ACCL CSV
+              ├─ GPS9 stream: 9 fields × 32 bytes/sample → GPS CSV (Hero11+)
+              ├─ GPS5 stream: 5 fields × 20 bytes/sample → GPS CSV (Hero5/6/7)
+              └─ ACCL stream: 3 × int16 = 6 bytes/sample → ACCL CSV
 ```
 
-### 关键设计
+### Key Design Decisions
 
-- **纯 Python**：不依赖 ffmpeg 或第三方 GPMF 库，直接解析 MP4 box 结构和 GPMF KLV 二进制
-- **GPS 格式兼容**：自动识别 GPS9（Hero11+，每样本内嵌时间）和 GPS5（Hero5/6/7，时间来自 GPSU），统一输出为相同的 CSV 格式。HERO11+ 中 GPS5 和 GPS9 共存于同一 sample 的不同 STRM 流中，提取时在 sample 级别去重，优先使用 GPS9
-- **GPS 时间精度**：GPS9 从 `days`（基于 2000-01-01）+ `secs` 精确计算；GPS5 从 GPSU 字符串插值，精度均达毫秒级
-- **ACCL 时间回填**：以第一个 GPS 样本的 (CTS, UTC时间) 为参考点，按 CTS 差值推算每条 ACCL 记录的 UTC 时间
-- **视频-传感器对齐**：通过 CTS 二分查找当前时间之前最近的传感器数据行
-- **高帧率处理**：240fps 视频按 `frame_skip = round(fps/30)` 降采样播放，暂停后可精确到单帧
-- **渲染优化**：暂停时缓存原始帧和已渲染帧，仅在帧位置或参数变化时重新渲染；OSD 背景仅在叠加区域做 alpha 混合
-- **变速播放实现**：加速时同步增加跳帧数（`frame_skip = base_frame_skip * speed`），保持 ~30fps 显示刷新率
+- **Pure Python**: No ffmpeg or third-party GPMF libraries, directly parses MP4 box structure and GPMF KLV binary
+- **GPS format compatibility**: Auto-detects GPS9 (Hero11+, per-sample embedded time) and GPS5 (Hero5/6/7, time from GPSU), unified CSV output format. On HERO11+, GPS5 and GPS9 coexist in different STRM streams within the same sample; deduplication at sample level prioritizes GPS9
+- **GPS time precision**: GPS9 computes from `days` (epoch 2000-01-01) + `secs`; GPS5 interpolates from GPSU string; both achieve millisecond precision
+- **ACCL time backfill**: Uses the first GPS sample's (CTS, UTC time) as reference point, computes each ACCL record's UTC time by CTS offset
+- **Video-sensor alignment**: Binary search (`bisect_right`) finds the most recent sensor data row before current video time
+- **High frame rate handling**: 240fps video downsampled via `frame_skip = round(fps/30)`, single-frame precision when paused
+- **Rendering optimization**: Raw frame cached during pause, re-rendered only on frame position or parameter changes; OSD background alpha-blended only on overlay region
+- **Variable speed playback**: Speed changes scale the frame skip count (`frame_skip = base_frame_skip * speed`), maintaining ~30fps display refresh rate
 
-### GPS 与 IMU 时间戳说明
+### GPS vs IMU Timestamp Discrepancy
 
-GPS 的 `date` 来自 GPS 卫星信号（独立时钟），ACCL 的 `date` 由相机内部 CTS 时钟推算。两者是独立时钟源，存在几十毫秒的自然漂移。加上 GPS 采样率仅 ~10Hz（每 100ms 一个点），而 ACCL ~200Hz（每 5ms 一个点），显示时 GPS 时间看起来会比 IMU "滞后"——这是传感器采样率的物理限制，非解析错误。
+GPS `date` originates from GPS satellite signals (independent atomic clock), while ACCL `date` is computed from the camera's internal CTS clock. These are independent clock sources with natural drift of tens of milliseconds. Combined with GPS sampling at only ~10Hz (one point per 100ms) versus ACCL at ~200Hz (one point per 5ms), GPS time may appear to "lag" behind IMU on display. This is a physical limitation of sensor sampling rates, not a parsing error.
 
 ---
 
-## 兼容性
+## Compatibility
 
-- **操作系统**：Windows（已测试）、macOS、Linux
-- **GoPro 型号**：支持所有使用 GPMF 格式的 GoPro 相机（HERO5 及以上），已在 HERO6 Black 和 HERO11 Black 上测试
-- **视频格式**：GoPro 原始 MP4 文件（需包含 GoPro MET 元数据轨道）
+- **OS**: Windows (tested), macOS, Linux
+- **GoPro models**: All GoPro cameras using GPMF format (HERO5 and above), tested on HERO6 Black and HERO11 Black
+- **Video format**: GoPro original MP4 files (must contain GoPro MET metadata track)
